@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SBE-12SM">
+<title>SBE-12SM card code calculator</title>
+<style>
+:root{--bg:#eef0ec;--card:#fbfbf9;--ink:#1b2421;--mute:#5d6a65;--line:#cfd5cf;--a:#1f7a6b;--b:#b7791f;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13181a;--card:#1b2225;--ink:#e6ebe8;--mute:#9aa8a2;--line:#33403c;--a:#5fcdb8;--b:#e8b04a;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#13181a;--card:#1b2225;--ink:#e6ebe8;--mute:#9aa8a2;--line:#33403c;--a:#5fcdb8;--b:#e8b04a;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{margin:0 0 18px;color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:26px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus{outline:3px solid var(--a);border-color:var(--a)}
+.row{display:flex;gap:12px;align-items:flex-end}
+.row>div{flex:1}
+input.small{font-size:17px}
+.status{margin-top:10px;font-size:15px}
+.status.bad{color:var(--bad)}
+.code{font:600 clamp(20px,6vw,30px) "Courier New",monospace;letter-spacing:.04em;word-break:break-all}
+.code .a{color:var(--a)}.code .b{color:var(--b)}
+.lab{color:var(--mute);font-size:14px;margin-bottom:2px}
+.bits{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-top:10px}
+.bit{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px "Courier New",monospace;border:2px solid var(--line)}
+.bit.a{border-color:var(--a)}.bit.b{border-color:var(--b)}
+.bit.a.on{background:var(--a);color:var(--bg)}.bit.b.on{background:var(--b);color:var(--bg)}
+.nums{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;font-size:11px;color:var(--mute);text-align:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+small,.note{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>SBE Opti-Scan SBE-12SM card codes</h1>
+<p class="sub">Type a frequency and read off the 15-bit code, leftmost bit first, as printed in the manual.</p>
+
+<div class="card">
+  <label for="f">Frequency (MHz)</label>
+  <input id="f" type="text" inputmode="decimal" autocomplete="off" value="162.665">
+  <div class="status" id="status"></div>
+</div>
+
+<div class="card" id="out">
+  <div class="lab">Code</div>
+  <div class="code" id="code"></div>
+  <div class="nums" id="nums"></div>
+  <div class="bits" id="bits"></div>
+  <p class="note" style="margin:10px 0 0"><span style="color:var(--a)">Green</span>: bits 1-4, step within the 50 kHz block. <span style="color:var(--b)">Amber</span>: bits 5-15, which 50 kHz block. Filled = 1.</p>
+  <div id="printedBox" style="display:none;margin-top:12px">
+    <div class="lab">Code as the manual prints it</div>
+    <div class="code" id="printed"></div>
+    <p class="note" style="margin:6px 0 0">Here the manual shows bit 7 = 1, where the pattern gives 0. See the note below.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div><label for="o">Offset override (MHz)</label>
+    <input id="o" class="small" type="text" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+  </div>
+  <p class="note" style="margin:8px 0 12px">Use this for a band with no known offset, or leave it empty.</p>
+  <table>
+    <tr><th>Band</th><th>Offset</th><th>Rows checked</th></tr>
+    <tr><td>30-50 MHz</td><td>28.0</td><td>49.470-49.825</td></tr>
+    <tr><td>68-88 MHz</td><td>unknown</td><td>none</td></tr>
+    <tr><td>150-170 MHz</td><td>122.4</td><td>158.850-159.890</td></tr>
+    <tr><td>450-470 MHz</td><td>396.8</td><td>451.875-452.725</td></tr>
+    <tr><td>490-510 MHz</td><td>unknown</td><td>none</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <strong>How it works</strong>
+  <p class="note">s = (kHz mod 50) / 5, and A = 9 - s, as 4 bits. k = whole part of kHz / 50, and B = 2047 - (k - offset in 50 kHz blocks), as 11 bits. Both are written least-significant bit first, A then B.</p>
+  <p class="note">Offsets were fitted to rows read from the manual, not taken from the receiver's design. Outside the rows checked, a code is a prediction. Where B mod 32 = 3, the two blocks seen (159.000 and 452.600 MHz) print bit 7 = 1; whether that is a misprint is unknown.</p>
+</div>
+</main>
+<script>
+var BANDS=[[30,50,28.0,49.470,49.825],[68,88,null],[150,170,122.4,158.850,159.890],[450,470,396.8,451.875,452.725],[490,510,null]];
+function bin(n,w){var s="";for(var i=0;i<w;i++){s+=(Math.floor(n/Math.pow(2,i))%2);}return s;}
+function calc(){
+  var st=document.getElementById("status"),out=document.getElementById("out");
+  var f=parseFloat(document.getElementById("f").value.replace(",","."));
+  st.className="status";out.style.display="none";
+  if(isNaN(f)){st.textContent="Enter a frequency in MHz.";return;}
+  var khz=Math.round(f*1000);
+  if(khz%5!==0){st.className="status bad";st.textContent="The table steps in 5 kHz. Try a frequency like "+((khz-khz%5)/1000).toFixed(3)+".";return;}
+  var ov=parseFloat(document.getElementById("o").value.replace(",","."));
+  var off=null,checked=false,i;
+  if(!isNaN(ov)){off=ov;}
+  else{for(i=0;i<BANDS.length;i++){var b=BANDS[i];if(f>=b[0]&&f<=b[1]){off=b[2];checked=(b[2]!==null&&f>=b[3]&&f<=b[4]);}}}
+  if(off===null){st.className="status bad";st.textContent="No offset is known for this frequency. Enter one in the override box if you have it.";return;}
+  var s=(khz%50)/5,A=9-s,k=Math.floor(khz/50),ob=Math.round(off*1000/50),B=2047-(k-ob);
+  if(B<0||B>2047){st.className="status bad";st.textContent="This frequency is outside the range the 11-bit counter can reach with that offset.";return;}
+  var code=bin(A,4)+bin(B,11),quirk=(B%32===3);
+  var printed=quirk?code.slice(0,6)+"1"+code.slice(7):code;
+  out.style.display="block";
+  document.getElementById("code").innerHTML='<span class="a">'+code.slice(0,4)+'</span> <span class="b">'+code.slice(4)+'</span>';
+  var nums="",bits="";
+  for(i=0;i<15;i++){nums+="<div>"+(i+1)+"</div>";bits+='<div class="bit '+(i<4?"a":"b")+(code[i]==="1"?" on":"")+'">'+code[i]+"</div>";}
+  document.getElementById("nums").innerHTML=nums;document.getElementById("bits").innerHTML=bits;
+  document.getElementById("printedBox").style.display=quirk?"block":"none";
+  document.getElementById("printed").textContent=printed;
+  st.textContent=!isNaN(ov)?"Using your offset of "+off+" MHz.":(checked?"Inside the rows checked against the manual.":"Same band as rows checked, but outside them: treat as a prediction.");
+}
+document.getElementById("f").addEventListener("input",calc);
+document.getElementById("o").addEventListener("input",calc);
+calc();
+</script>
+</body>
+</html>
